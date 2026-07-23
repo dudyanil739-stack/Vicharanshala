@@ -146,6 +146,16 @@ vi.mock('../modules/auth/user.model.js', () => ({
     find: vi.fn(() => ({
       select: () => ({ lean: async () => mocks.state.users }),
     })),
+    // The v1.76 hotfix in assignedTrackIdsForUser() (journey.controller.ts)
+    // reads the legacy User.batchId field via findById(...).select(...).lean() —
+    // this mock previously only implemented .find(), so that call threw
+    // "findById is not a function", which every user-side journey test hit
+    // (caught by the controller's try/catch and surfaced as a 500).
+    findById: vi.fn((id: unknown) => ({
+      select: () => ({
+        lean: async () => mocks.state.users.find((u) => String(u._id) === String(id)) ?? null,
+      }),
+    })),
   },
 }));
 
